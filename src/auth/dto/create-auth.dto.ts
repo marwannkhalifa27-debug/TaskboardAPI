@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from "class-validator";
+import { IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, MinLength } from "class-validator";
 
 export class CreateAuthDto {
 
@@ -22,6 +22,6 @@ export class loginDto{
     @IsEmail()
     email: string
 
-    @IsString()
+    @IsString() @IsNotEmpty()
     password: string
 }

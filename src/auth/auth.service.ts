@@ -6,15 +6,20 @@ import { Model } from 'mongoose';
 import { User } from '../users/schemas/user.schema.js';
 import bcrypt from "bcrypt"
 import { generateToken } from '../utils/token.js';
+import { JwtService } from '@nestjs/jwt';
 
 
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10)
 
 @Injectable()
 export class AuthService {
 
   constructor(
     @InjectModel(User.name) private userModel: Model<User>,
+    private readonly jwtService: JwtService
   ) {}
+
+
 
   findOne(args: any) {
     return this.userModel.findOne(args);
@@ -50,16 +55,32 @@ export class AuthService {
   }
 
   async login(dto: loginDto){
-    const user = this.findOne({ email: dto.email.toLowerCase() })
-    if(!user){
-      throw new Error("This email isn't registered before")
+    const user = await this.userModel
+      .findOne({ email: dto.email.toLowerCase() })
+      .select("+password")
+
+
+    const hashed = user?.password ?? DUMMY_HASH
+    const checked = await bcrypt.compare(dto.password, hashed)
+
+    if(!user || !checked){
+      throw new Error("Email or password doesn't match")
     }
 
-    const token = generateToken(user)
+    const token = await this.jwtService.signAsync({ sub: user.id })
 
     return {
       message: "Logged in successfully",
       token: token
+    }
+  }
+
+
+  async getUsers(){
+    const users = await this.userModel.find()
+
+    return {
+      users: users
     }
   }
 }
