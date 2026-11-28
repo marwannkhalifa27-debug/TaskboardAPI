@@ -1,11 +1,12 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { AuthController } from './auth.controller.js';
 import { MongooseModule } from '@nestjs/mongoose';
 import { User, userSchmema } from '../users/schemas/user.schema.js';
-import { JwtModule } from '@nestjs/jwt';
+import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { Authentication } from '../middleware/auth.middleware.js';
 
 @Module({
   imports: [MongooseModule.forFeature([{ name: User.name, schema: userSchmema }]),
@@ -18,6 +19,14 @@ import { APP_GUARD } from '@nestjs/core';
   }),
 ],
   controllers: [AuthController],
-  providers: [AuthService, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [AuthService,
+    JwtService,
+  ],
 })
-export class AuthModule {}
+export class AuthModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+      consumer
+        .apply(Authentication)
+        .forRoutes({ path: "/auth/{*demo}" , method: RequestMethod.ALL })
+  }
+}
